@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>advent.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Space+Mono:wght@400;700&family=Noto+Sans+JP:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#dcd8cc;--red:#d23a22;--soft:rgba(210,58,34,.35);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1b1311;--red:#ff6a4a;--soft:rgba(255,106,74,.4)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1b1311;--red:#ff6a4a;--soft:rgba(255,106,74,.4)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--red);font:400 13px/1.7 "Space Mono",ui-monospace,monospace;overflow-x:hidden}
+.d{font-family:"Archivo","Arial Black",Impact,sans-serif;font-stretch:125%;font-weight:900;letter-spacing:-.035em;line-height:.88;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:0 28px;position:relative;z-index:1}
+#px{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.num{position:absolute;right:28px;font-size:15px}
+.hero{padding:64px 0 70px;position:relative}
+.hero h1{font-size:clamp(3.6rem,15vw,9.5rem);display:inline-block;vertical-align:top}
+.hero p{max-width:58ch;margin:26px 0 0}
+.hero .row{display:flex;justify-content:space-between;align-items:flex-end;gap:36px;margin-top:70px;flex-wrap:wrap}
+.btn{font:700 12px "Space Mono",monospace;color:var(--red);background:none;border:1.5px solid var(--red);padding:11px 18px;cursor:pointer;display:inline-flex;gap:14px;align-items:center;transition:background .2s,color .2s}
+.btn:hover,.btn.on{background:var(--red);color:var(--bg)}
+.btn:focus-visible,.door:focus-visible,.slot.seen:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.list{width:min(100%,360px)}
+.list div{display:flex;justify-content:space-between;align-items:center;padding:13px 0 11px;border-bottom:2px solid var(--soft);font-size:11px}
+.list svg{width:13px;height:13px}
+.band{position:relative;height:300px;overflow:hidden;z-index:1;background:#a83221}
+.band canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.band .jp{position:absolute;inset:0;display:flex;gap:30px;padding:38px calc(50% - 480px) 0;font:500 24px/1.35 "Noto Sans JP",sans-serif;color:#f6e2d3}
+.band .jp span{writing-mode:vertical-rl;letter-spacing:.2em}
+.band small{position:absolute;left:max(28px,calc(50% - 492px));bottom:28px;max-width:340px;color:#f6e2d3;font-size:11px;line-height:1.5}
+.cal{padding:90px 0 60px;position:relative}
+.cal h2{font-size:clamp(2.6rem,9vw,5.6rem);margin-bottom:46px;display:inline-block;vertical-align:top}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;perspective:1100px}
+@media(max-width:760px){#grid{grid-template-columns:repeat(4,1fr)}.band .jp{padding:38px 28px 0}}
+@media(max-width:460px){#grid{grid-template-columns:repeat(3,1fr);gap:9px}}
+.slot{position:relative;aspect-ratio:1/1.08;border:1.5px solid var(--soft);display:flex;flex-direction:column;justify-content:space-between;padding:10px;opacity:0;transform:translateY(10px);animation:in .5s steps(6) forwards}
+@keyframes in{to{opacity:1;transform:none}}
+.slot .n{font-size:11px}.slot svg.ic{width:46%;align-self:center;margin-bottom:6px}
+.slot .k{position:absolute;right:8px;top:8px;width:9px;height:9px;background:var(--red)}
+.slot.seen{cursor:pointer}
+.door{position:absolute;inset:-1.5px;border:1.5px solid var(--red);background:var(--bg);color:var(--red);cursor:pointer;transform-origin:left center;transition:transform .7s cubic-bezier(.3,.7,.2,1),background .2s,color .2s;display:grid;place-items:center;padding:0;font-size:clamp(1.6rem,5vw,2.8rem)}
+.door:hover{background:var(--red);color:var(--bg);transform:rotateY(-12deg)}
+.door.open,.door.open:hover{transform:rotateY(-115deg);pointer-events:none;opacity:0;transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .7s}
+.door.lock{border-style:dashed;opacity:.5;cursor:not-allowed}.door.lock:hover{background:var(--bg);color:var(--red);transform:none}
+.door.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--red);color:var(--bg);padding:11px 18px;font-weight:700;font-size:12px;z-index:30;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:calc(100% - 40px);text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.end{padding:50px 0 80px;position:relative;text-align:center}
+.end .d{font-size:clamp(2rem,6vw,3.4rem);line-height:.92;display:inline-block;text-align:left}
+.end p{margin:28px auto 26px;max-width:36ch}
+#ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(20,10,8,.55);opacity:0;pointer-events:none;transition:opacity .25s}
+#ov.show{opacity:1;pointer-events:auto}
+.card{position:relative;width:min(100%,460px);background:var(--bg);border:1.5px solid var(--red);padding:30px 28px 26px;clip-path:inset(100% 0 0 0);transition:clip-path .6s steps(10)}
+#ov.show .card{clip-path:inset(0 0 0 0)}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start}
+.card svg.ic{width:64px;height:64px;animation:blink .5s steps(2) 3 .5s}
+@keyframes blink{50%{opacity:.25}}
+.card .kind{margin:34px 0 10px}
+.card .task{font-size:clamp(2.2rem,10vw,3.4rem);word-break:break-word}
+.chip{display:inline-block;margin-top:18px;border:1.5px solid var(--red);padding:5px 12px;font-weight:700}
+.card .hint{margin:22px 0 0;font-size:12px}
+.acts{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<canvas id="px" aria-hidden="true"></canvas>
+<div class="wrap">
+  <section class="hero">
+    <span class="num">01</span>
+    <h1 class="d">advent.</h1>
+    <p>Dwadzieścia cztery okienka, dwadzieścia cztery małe zadania. Plakaty, gry, strony i rysunki. Otwieraj po jednym i rób to, co wypadnie.</p>
+    <div class="row">
+      <button class="btn" id="reset">Wylosuj od nowa <svg width="26" height="8" viewBox="0 0 26 8" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M0 4h25M21 .5 25 4l-4 3.5"/></svg></button>
+      <div class="list">
+        <div><span>Otwarte</span><b id="so">0 / 24</b></div>
+        <div><span>Zrobione</span><b id="sd">0 / 24</b></div>
+        <div><span>Zostało</span><b id="sl">24</b></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="band" aria-hidden="true">
+  <canvas id="band"></canvas>
+  <div class="jp"><span>私たちは待つ</span><span>二十四の窓</span><span>冬が来る</span></div>
+  <small>Pixelowa zima. Małe kwadraty, czerwone światło i dwadzieścia cztery powody, żeby coś zrobić.</small>
+</div>
+<div class="wrap">
+  <section class="cal">
+    <span class="num" style="top:90px">02</span>
+    <h2 class="d">okienka.</h2>
+    <div id="grid"></div>
+  </section>
+  <section class="end">
+    <span class="num" style="top:50px">03</span>
+    <div class="d">find<br>pixel<br>joy<br>within</div>
+    <p>Każde okienko to jeden dzień. Zrób zadanie, oznacz je i otwórz następne.</p>
+  </section>
+</div>
+
+<div id="toast" role="status"></div>
+<div id="ov" role="dialog" aria-modal="true" aria-labelledby="t">
+  <div class="card">
+    <div class="top"><div id="ico"></div><span id="day"></span></div>
+    <div class="kind" id="kind"></div>
+    <h2 class="d task" id="t"></h2>
+    <div id="extra"></div>
+    <p class="hint" id="hint"></p>
+    <div class="acts"><button class="btn" id="done"></button><button class="btn" id="close">Zamknij</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+var FILMS=["Diuna","Odyseja kosmiczna","Jurassic Park","Alien","Se7en","The Thing","Szczęki","Terminator","Scream","Gladiator","12 gniewnych ludzi","Władca Pierścieni"];
+var STYLES=["Heatmap","New liquid","Night vision","Depth map","Blob tracking","Electro biomorph","Holography","Doodle bombing","Blueprint","Risograph","2000s preppy"];
+var WORDS=["Lodowisko","Pierniczek","Kometa","Labirynt","Latarnia","Pingwin","Pociąg","Wulkan","Portal","Echo","Magnes","Latawiec","Piorun","Lustro","Karuzela","Kryształ","Mgła","Orbita","Szyfr","Jaskinia","Balon","Mrówka","Skarb","Sanki","Zamek","Cień","Kosmita","Tęcza","Wiatrak","Gwiazdka"];
+var SITES=["Kalkulator","Timer","Licznik","Coin flipper","Tłumacz","Notatki"],DRAW=["Robot","Potwór","Zwierzę"];
+var ART=[
+["#.#.#.#.",".#.#.#.#","########","#......#","#......#","#......#","#......#","########"],
+["........","########","##.##.##","#.#..#.#","##.##.##","########","##....##","........"],
+["########","#.#....#","########","#......#","#.####.#","#......#","#.##...#","########"],
+["......##",".....#.#","....#.#.","...#.#..","..#.#...",".##.#...","###.....","##......"]];
+var CATS=[{n:"Plakat",h:"Zrób plakat do filmu w podanym stylu."},{n:"Gra",h:"Zbuduj małą grę, której tematem jest to słowo."},{n:"Strona",h:"Zbuduj prostą stronę z tą funkcją."},{n:"Rysunek",h:"Narysuj to po swojemu. Bez gumki."}];
+function icon(c,cls){var s='<svg class="'+(cls||'ic')+'" viewBox="0 0 8 8" fill="currentColor" shape-rendering="crispEdges">';
+ART[c].forEach(function(r,y){for(var x=0;x<8;x++)if(r[x]=="#")s+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'});return s+'</svg>'}
+var KEY="adwent-2026-v1",mem=null,state;
+function rnd(a){return a[Math.floor(Math.random()*a.length)]}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function save(){mem=state;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function make(){var cats=[];for(var i=0;i<24;i++)cats.push(i%4);cats=shuffle(cats);
+var f=shuffle(FILMS),s=shuffle(STYLES),w=shuffle(WORDS),tasks=[],p=0,q=0;
+cats.forEach(function(c){var t={c:c};
+if(c==0){t.a=f[p%12];t.b=s[(p*5+Math.floor(p/12))%11];p++}else if(c==1)t.a=w[q++];else if(c==2)t.a=rnd(SITES);else t.a=rnd(DRAW);tasks.push(t)});
+var o=[];for(var i=1;i<=24;i++)o.push(i);return{order:shuffle(o),tasks:tasks,opened:{},done:{}}}
+try{var raw=localStorage.getItem(KEY);if(raw)state=JSON.parse(raw)}catch(e){}
+if(!state||!state.tasks||state.tasks.length!==24){state=make();state.sw=1}
+if(!state.sw){var tk=state.tasks,used={};[0,3].forEach(function(a){var pool=[];for(var i=1;i<24;i++)if(i!==3&&!used[i]&&!state.opened[i+1]&&tk[i].c!==tk[a].c)pool.push(i);if(!pool.length)return;var b=rnd(pool);used[b]=1;var x=tk[a];tk[a]=tk[b];tk[b]=x;delete state.done[a+1]});state.sw=1}
+if(!state.sw2){delete state.opened[1];delete state.opened[4];delete state.done[1];delete state.done[4];state.sw2=1}
+save();
+var now=new Date(),Y=now.getFullYear(),M=now.getMonth(),D=now.getDate(),OPEN=(Y>2026||(Y==2026&&M==11&&D>=24))?24:((Y==2026&&M==11)?D:0);
+
+var grid=document.getElementById("grid");
+function pad(n){return n<10?"0"+n:""+n}
+var tt;function toast(m){var e=document.getElementById("toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){e.classList.remove("on")},2400)}
+function wire(s,n){s.classList.add("seen");s.tabIndex=0;s.setAttribute("role","button");s.setAttribute("aria-label","Okienko "+n+", pokaż zadanie");
+s.onclick=function(){show(n)};s.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();show(n)}}}
+function render(){grid.innerHTML="";
+state.order.forEach(function(n,i){var t=state.tasks[n-1],s=document.createElement("div");
+s.className="slot";s.style.animationDelay=(i*30)+"ms";
+s.innerHTML='<span class="n">'+pad(n)+'</span>'+icon(t.c)+(state.done[n]?'<i class="k"></i>':'');
+var seen=!!state.opened[n];if(seen)wire(s,n);
+var b=document.createElement("button");b.className="door d"+(seen?" open":"");b.textContent=pad(n);b.setAttribute("aria-label","Otwórz okienko "+n);
+var lock=n>OPEN&&!seen;if(lock){b.classList.add("lock");b.setAttribute("aria-disabled","true");b.title="Otworzysz "+n+" grudnia"}
+b.onclick=function(){if(lock){b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");toast("To okienko otworzysz "+n+" grudnia.");return}b.classList.add("open");state.opened[n]=1;save();setTimeout(function(){wire(s,n);show(n);stat()},520)};
+s.appendChild(b);grid.appendChild(s)});stat()}
+function refresh(){Array.prototype.forEach.call(grid.children,function(s,i){var n=state.order[i],k=s.querySelector(".k");
+if(state.done[n]&&!k){k=document.createElement("i");k.className="k";s.appendChild(k)}if(!state.done[n]&&k)k.remove()});stat()}
+function stat(){var o=Object.keys(state.opened).length,d=Object.keys(state.done).length;
+document.getElementById("so").textContent=o+" / 24";document.getElementById("sd").textContent=d+" / 24";document.getElementById("sl").textContent=24-o}
+
+var ov=document.getElementById("ov"),cur=0,last=null;
+function show(n){cur=n;last=document.activeElement;var t=state.tasks[n-1],c=CATS[t.c];
+document.getElementById("ico").innerHTML=icon(t.c);document.getElementById("day").textContent=pad(n)+" / 24";
+document.getElementById("kind").textContent=c.n;document.getElementById("t").textContent=t.a;
+document.getElementById("extra").innerHTML=t.b?'<span class="chip">Styl: '+t.b+'</span>':'';
+document.getElementById("hint").textContent=c.h;doneBtn();ov.classList.add("show");
+setTimeout(function(){document.getElementById("done").focus()},60)}
+function doneBtn(){var b=document.getElementById("done"),d=!!state.done[cur];b.textContent=d?"Zrobione":"Oznacz jako zrobione";b.classList.toggle("on",d)}
+function hide(){ov.classList.remove("show");if(last&&last.focus)try{last.focus()}catch(e){}}
+document.getElementById("close").onclick=hide;
+ov.onclick=function(e){if(e.target===ov)hide()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape")hide()});
+document.getElementById("done").onclick=function(){if(state.done[cur])delete state.done[cur];else state.done[cur]=1;save();doneBtn();refresh()};
+document.getElementById("reset").onclick=function(){if(confirm("Zamknąć wszystkie okienka i wylosować zadania od nowa?")){state=make();save();render()}};
+render();
+
+var still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+// heatmap band
+var bc=document.getElementById("band"),bx=bc.getContext("2d"),PAL=["#8f2a1c","#a83221","#c23d27","#d6502f","#e66a3a","#f08a4b"],CS=16,T=0;
+function drawBand(){var w=bc.width=bc.clientWidth,h=bc.height=bc.clientHeight;
+for(var y=0;y<h/CS;y++)for(var x=0;x<w/CS;x++){var v=(Math.sin(x*.16+T)+Math.sin(y*.3-T*.7)+Math.sin((x+y)*.08+T*.5)+3)/6;
+v+=(Math.random()-.5)*.1;bx.fillStyle=PAL[Math.max(0,Math.min(5,Math.floor(v*6)))];bx.fillRect(x*CS,y*CS,CS,CS)}}
+drawBand();addEventListener("resize",drawBand);
+if(!still)setInterval(function(){T+=.05;drawBand()},180);
+// falling pixels
+if(!still){var pc=document.getElementById("px"),px=pc.getContext("2d"),W,H,f=[];
+function sz(){W=pc.width=innerWidth;H=pc.height=innerHeight}sz();addEventListener("resize",sz);
+for(var i=0;i<42;i++)f.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,s:[3,4,6][i%3],v:.25+Math.random()*.5});
+(function tick(){px.clearRect(0,0,W,H);px.fillStyle=getComputedStyle(document.body).color;px.globalAlpha=.35;
+var R=[];Array.prototype.forEach.call(document.querySelectorAll(".slot,.num,.hero h1,.hero p,.hero .btn,.list,.cal h2,.end .d,.end p"),function(e){var r=e.getBoundingClientRect();if(r.bottom>0&&r.top<H)R.push(r)});
+f.forEach(function(p){p.y+=p.v;if(p.y>H){p.y=-6;p.x=Math.random()*W}var x=Math.round(p.x/3)*3,y=Math.round(p.y/3)*3,hit=false;for(var i=0;i<R.length;i++){var r=R[i];if(x+p.s>r.left-8&&x<r.right+8&&y+p.s>r.top-8&&y<r.bottom+8){hit=true;break}}if(!hit)px.fillRect(x,y,p.s,p.s)});requestAnimationFrame(tick)})()}
+})();
+</script>
+</body>
+</html>
